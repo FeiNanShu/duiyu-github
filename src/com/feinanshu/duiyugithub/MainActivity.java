@@ -147,8 +147,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ================= 基础 UI =================
-
     private int dp(int v) {
         return (int) (getResources().getDisplayMetrics().density * v + 0.5f);
     }
@@ -193,8 +191,8 @@ public class MainActivity extends Activity {
 
     private TextView label(String text, int size, int color, boolean bold) {
         TextView t = new TextView(this);
-        t.setText(text);
         t.setTextSize(size);
+        t.setText(text);
         t.setTextColor(color);
         t.setTypeface(Typeface.SANS_SERIF, bold ? Typeface.BOLD : Typeface.NORMAL);
         return t;
@@ -340,8 +338,6 @@ public class MainActivity extends Activity {
         content.addView(v, new FrameLayout.LayoutParams(MATCH, MATCH));
     }
 
-    // ================= 登录 =================
-
     private void showLogin() {
         bottomBar.setVisibility(View.GONE);
         setHeader("堆域 Github", false, null, null);
@@ -450,8 +446,6 @@ public class MainActivity extends Activity {
             }
         });
     }
-
-    // ================= 主页 / 列表 =================
 
     private void switchTab(int mode) {
         history.clear();
@@ -848,8 +842,6 @@ public class MainActivity extends Activity {
         d.show();
     }
 
-    // ================= 通知 =================
-
     private void loadNotify() {
         if (listBox == null) {
             return;
@@ -905,8 +897,6 @@ public class MainActivity extends Activity {
             }
         });
     }
-
-    // ================= 仓库页 =================
 
     private void openRepo(final String o, final String r) {
         final Runnable page = new Runnable() {
@@ -1292,8 +1282,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ================= 文件页 =================
-
     private void openFile(final String p) {
         final Runnable page = new Runnable() {
             public void run() {
@@ -1529,8 +1517,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ================= 提交历史 =================
-
     private void renderCommits() {
         bottomBar.setVisibility(View.GONE);
         setHeader("提交历史", true, null, null);
@@ -1597,8 +1583,6 @@ public class MainActivity extends Activity {
             }
         });
     }
-
-    // ================= Issues =================
 
     private void renderIssues() {
         bottomBar.setVisibility(View.GONE);
@@ -1800,8 +1784,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ================= 新建仓库 =================
-
     private void newRepoDialog() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -1872,8 +1854,6 @@ public class MainActivity extends Activity {
         d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         d.show();
     }
-
-    // ================= 下载 =================
 
     private void downloadZipFlow() {
         fileSaveMode = 0;
@@ -1998,15 +1978,13 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    // ================= 上传本地文件夹 =================
-
     private void uploadDirFlow() {
         if (branch.length() == 0) {
             toast("先确定分支");
             return;
         }
         askMulti("提交说明", "从堆域 Github 上传文件夹", new OnText() {
-            public void on(final String msg) {
+            public void on(String msg) {
                 pendingCommitMsg = msg.trim().length() == 0 ? "从堆域 Github 上传文件夹" : msg.trim();
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -2293,8 +2271,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ================= 通用小工具 =================
-
     private String b64(byte[] data) {
         return Base64.encodeToString(data, Base64.NO_WRAP);
     }
@@ -2350,7 +2326,7 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
 
-        EditText et = new EditText(this);
+        final EditText et = new EditText(this);
         et.setSingleLine(true);
         et.setTextSize(14);
         et.setHint(hint);
@@ -2376,7 +2352,7 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(12), dp(6), dp(12), dp(2));
 
-        EditText et = new EditText(this);
+        final EditText et = new EditText(this);
         et.setTextSize(13);
         et.setTextColor(C_TXT);
         et.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
