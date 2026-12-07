@@ -1,16 +1,12 @@
-name: build-apk
+name: 编译检查
 
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,54 +21,19 @@ jobs:
           set -e
           curl -sL -o bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
           unzip -q bt.zip
-          chmod +x android-14/aapt2 android-14/d8 android-14/zipalign android-14/apksigner
+          chmod +x android-14/aapt2
           curl -sL -o plat.zip https://dl.google.com/android/repository/platform-35_r02.zip
           unzip -q plat.zip
-          ls -d android-*
 
-      - name: 编译
+      - name: 资源与 Java 编译检查（不产出安装包）
         run: |
           set -e
           BT="$PWD/android-14"
           AJ="$PWD/android-35/android.jar"
-          mkdir -p out/gen out/classes out/dex
+          mkdir -p out/gen out/classes
           "$BT/aapt2" compile --dir res -o out/res.zip
           "$BT/aapt2" link -I "$AJ" --manifest AndroidManifest.xml \
             -o out/unsigned.apk --java out/gen out/res.zip --auto-add-overlay
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJ" \
             -d out/classes $(find src out/gen -name '*.java')
-          "$BT/d8" --release --lib "$AJ" --min-api 21 \
-            --output out/dex $(find out/classes -name '*.class')
-          cp out/unsigned.apk out/app.apk
-          (cd out && cp dex/classes.dex . && zip -q -j app.apk classes.dex)
-          "$BT/zipalign" -f 4 out/app.apk out/aligned.apk
-          keytool -genkeypair -keystore out/k.jks -alias duiyu -keyalg RSA \
-            -keysize 2048 -validity 12000 -storepass android -keypass android \
-            -dname "CN=Duiyu Github, O=FeiNanShu, C=CN"
-          "$BT/apksigner" sign --ks out/k.jks --ks-pass pass:android \
-            --key-pass pass:android --out duiyu-github.apk out/aligned.apk
-          ls -lh duiyu-github.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: duiyu-github-apk
-          path: duiyu-github.apk
-
-      - name: 把 APK 提交回仓库
-        run: |
-          set -e
-          mkdir -p apk
-          cp duiyu-github.apk apk/duiyu-github-1.0.0.apk
-          cp duiyu-github.apk duiyu-github-1.0.0.apk
-          sha256sum duiyu-github.apk | awk '{print $1}' > apk/SHA256.txt
-          git config user.name "duiyu-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add apk duiyu-github-1.0.0.apk
-          git diff --cached --quiet || git commit -m "自动构建 APK [skip ci]"
-          git push origin HEAD:main
-
-      - name: 挂到 Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: duiyu-github.apk
+          echo "编译通过"

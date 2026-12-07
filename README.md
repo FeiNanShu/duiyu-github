@@ -2,17 +2,18 @@
 
 手机上专门用来**存取 GitHub** 的安卓客户端。
 
-原生 Java 写的，零第三方依赖、不用 androidx、不用 lambda、不用 Gradle ——
-所以只有 AIDE 的老工程也能直接打开编译。界面沿用 yytt（堆域浏览器）的同一套布局和配色。
+原生 Java，零第三方依赖、不用 androidx、不用 lambda、不用 Gradle。
+工程是老式 ADT 结构（`src/` + `res/` + `AndroidManifest.xml` + `project.properties`），
+**用 AIDE 直接拉下来就能编译**。界面、配色、圆角、顶栏/底栏尺寸全部沿用 yytt（堆域浏览器）。
 
 ---
 
 ## 为什么有这个
 
 官方 GitHub Mobile 在国内手机上不好装（Play 商店要账号、新版只放 aab），
-第三方客户端要么没有中文，要么不能建仓库、不能往仓库里发文件夹。
+第三方客户端要么没中文，要么不能建仓库、不能往仓库里发文件夹。
 
-这个 App 只干一件事：把仓库读写这件事在手机上做干净的。
+这个 App 只干一件事：把仓库读写这件事在手机上做干净。
 
 ## 功能
 
@@ -32,15 +33,16 @@
 | Issues | 列表、正文、评论，能直接发评论 |
 | 标星 | 看仓库时一键标星 / 取消 |
 
-## 装哪个
+## 在 AIDE 里编译（主路径）
 
-仓库根目录的 `apk/` 里就是编译好的安装包：
+1. AIDE → 菜单 → **Git / Clone repository**
+2. 地址：`https://github.com/FeiNanShu/duiyu-github.git`
+3. 克隆完直接 Run
+4. 如果报找不到 `android-21`，打开 `project.properties`，把 `target=android-21`
+   改成你 AIDE 里装了的版本号
 
-```
-apk/duiyu-github-1.0.0.apk
-```
-
-也可以点仓库的 **Releases**，或者 **Actions** 里下载构建产物。
+> ⚠️ 改代码时不要引入 androidx、lambda、Java 8 的 Stream，
+> 否则 AIDE 会编译失败。这个工程刻意全部用老写法。
 
 ## 令牌怎么弄
 
@@ -49,43 +51,21 @@ apk/duiyu-github-1.0.0.apk
 3. 勾上 **repo**（要读私有仓库、要能提交）
 4. 生成后复制，粘进 App
 
-令牌只存在手机本地（SharedPreferences），App 不会发到任何第三方。
-
-## 在 AIDE 里编译
-
-1. AIDE → 菜单 → **Git / Clone repository**
-2. 地址：`https://github.com/FeiNanShu/duiyu-github.git`
-3. 克隆完直接 Run
-4. 如果报找不到 `android-28`，打开 `project.properties`，把
-   `target=android-28` 改成 AIDE 里装了的版本（`android-21` / `android-26` …）
-
-> ⚠️ 改代码时不要引入 androidx、lambda、Java 8 的 Stream，
-> 否则 AIDE 会编译失败。这个工程刻意全部用的是老写法。
-
-## 用命令行编译
-
-```bash
-bash build.sh
-# 产物：build/duiyu-github-1.0.0.apk
-```
-
-`build.sh` 里写死了工具链路径，换机器时改开头三行（`JAVA_HOME` / `BT` / `AJ`）。
+令牌只存在手机本地（SharedPreferences），不会发到任何第三方。
 
 ## 目录结构
 
 ```
 AndroidManifest.xml                 清单（INTERNET）
-project.properties                  target SDK，按 AIDE 里有的版本改
+project.properties                  target SDK，按 AIDE 里有的版本改（默认 android-21）
 .project                            Eclipse / AIDE 工程描述
-build.sh                            命令行构建脚本
 src/com/feinanshu/duiyugithub/
     MainActivity.java               全部界面 + 交互
     GhApi.java                      GitHub REST 封装（含同步链路，给批量上传用）
     GhStore.java                    令牌 / 账号本地存储
 res/values/strings.xml              App 名字
 res/values/styles.xml               主题
-res/drawable/ic_launcher.xml        图标（vector）
-.github/workflows/build.yml        推代码自动出 APK
+res/drawable/ic_launcher.xml        图标（vector，与 yytt 同一种写法）
 ```
 
 ## 已知限制
