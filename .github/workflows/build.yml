@@ -1,0 +1,61 @@
+name: build-apk
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 下载 Android SDK 组件
+        run: |
+          set -e
+          curl -sL -o bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
+          unzip -q bt.zip
+          curl -sL -o plat.zip https://dl.google.com/android/repository/platform-35_r02.zip
+          unzip -q plat.zip
+          ls -d android-*
+
+      - name: 编译
+        run: |
+          set -e
+          BT="$PWD/android-14"
+          AJ="$PWD/android-35/android.jar"
+          mkdir -p out/gen out/classes out/dex
+          "$BT/aapt2" compile --dir res -o out/res.zip
+          "$BT/aapt2" link -I "$AJ" --manifest AndroidManifest.xml \
+            -o out/unsigned.apk --java out/gen out/res.zip --auto-add-overlay
+          javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJ" \
+            -d out/classes $(find src out/gen -name '*.java')
+          "$BT/d8" --release --lib "$AJ" --min-api 21 \
+            --output out/dex $(find out/classes -name '*.class')
+          cp out/unsigned.apk out/app.apk
+          (cd out && zip -q -j app.apk dex/classes.dex)
+          "$BT/zipalign" -f 4 out/app.apk out/aligned.apk
+          keytool -genkeypair -keystore out/k.jks -alias duiyu -keyalg RSA \
+            -keysize 2048 -validity 12000 -storepass android -keypass android \
+            -dname "CN=Duiyu Github, O=FeiNanShu, C=CN"
+          "$BT/apksigner" sign --ks out/k.jks --ks-pass pass:android \
+            --key-pass pass:android --out duiyu-github.apk out/aligned.apk
+          ls -lh duiyu-github.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duiyu-github-apk
+          path: duiyu-github.apk
+
+      - name: 挂到 Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: duiyu-github.apk
