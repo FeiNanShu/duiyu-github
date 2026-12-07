@@ -6,6 +6,9 @@ on:
     tags: [ 'v*' ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,6 +25,7 @@ jobs:
           set -e
           curl -sL -o bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
           unzip -q bt.zip
+          chmod +x android-14/aapt2 android-14/d8 android-14/zipalign android-14/apksigner
           curl -sL -o plat.zip https://dl.google.com/android/repository/platform-35_r02.zip
           unzip -q plat.zip
           ls -d android-*
@@ -40,7 +44,7 @@ jobs:
           "$BT/d8" --release --lib "$AJ" --min-api 21 \
             --output out/dex $(find out/classes -name '*.class')
           cp out/unsigned.apk out/app.apk
-          (cd out && zip -q -j app.apk dex/classes.dex)
+          (cd out && cp dex/classes.dex . && zip -q -j app.apk classes.dex)
           "$BT/zipalign" -f 4 out/app.apk out/aligned.apk
           keytool -genkeypair -keystore out/k.jks -alias duiyu -keyalg RSA \
             -keysize 2048 -validity 12000 -storepass android -keypass android \
@@ -53,6 +57,19 @@ jobs:
         with:
           name: duiyu-github-apk
           path: duiyu-github.apk
+
+      - name: 把 APK 提交回仓库
+        run: |
+          set -e
+          mkdir -p apk
+          cp duiyu-github.apk apk/duiyu-github-1.0.0.apk
+          cp duiyu-github.apk duiyu-github-1.0.0.apk
+          sha256sum duiyu-github.apk | awk '{print $1}' > apk/SHA256.txt
+          git config user.name "duiyu-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add apk duiyu-github-1.0.0.apk
+          git diff --cached --quiet || git commit -m "自动构建 APK [skip ci]"
+          git push origin HEAD:main
 
       - name: 挂到 Release
         if: startsWith(github.ref, 'refs/tags/')
